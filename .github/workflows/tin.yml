@@ -1,0 +1,30 @@
+name: Quet tin bat dong san
+on:
+  schedule:
+    # 15 phut mot lan, tu 6h den 23h gio Viet Nam (cron tinh theo gio UTC)
+    - cron: "7,22,37,52 23,0-15 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: tin
+jobs:
+  quet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Quet va gui tin
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+        run: python3 bot.py --mot-luot
+      - name: Luu danh sach tin da gui
+        if: always()
+        run: |
+          git add tin_da_gui.json
+          git diff --cached --quiet && exit 0
+          git config user.name "bot-tin-bds"
+          git config user.email "bot-tin-bds@users.noreply.github.com"
+          git commit -m "Cap nhat tin da gui"
+          git push || (git pull --rebase && git push)
